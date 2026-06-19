@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Send Photo to Bot</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #0f1117;
+      color: #e2e8f0;
+      font-family: system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .card {
+      background: #1a2035;
+      border: 1px solid #1e2a3a;
+      border-radius: 20px;
+      padding: 36px 28px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .icon { font-size: 56px; margin-bottom: 16px; }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #f1f5f9;
+      margin-bottom: 8px;
+    }
+
+    p {
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: opacity 0.2s;
+    }
+
+    .btn:active { opacity: 0.8; }
+
+    .btn-camera {
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: white;
+    }
+
+    .btn-gallery {
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #2d3a4a;
+    }
+
+    #fileInput { display: none; }
+    #galleryInput { display: none; }
+
+    .preview {
+      display: none;
+      margin: 20px 0;
+    }
+
+    .preview img {
+      width: 100%;
+      border-radius: 12px;
+      border: 2px solid #2563eb;
+      max-height: 300px;
+      object-fit: cover;
+    }
+
+    .btn-send {
+      background: #16a34a;
+      color: white;
+    }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status.success {
+      background: #071a0e;
+      border: 1px solid #14532d;
+      color: #4ade80;
+    }
+
+    .status.error {
+      background: #1a0707;
+      border: 1px solid #7f1d1d;
+      color: #f87171;
+    }
+
+    .status.loading {
+      background: #0f1f3d;
+      border: 1px solid #1e3a5f;
+      color: #60a5fa;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📸</div>
+    <h1>Send a Photo</h1>
+    <p>Take a photo or choose from gallery. It will be sent directly to the bot.</p>
+
+    <!-- Camera button -->
+    <button class="btn btn-camera" onclick="document.getElementById('fileInput').click()">
+      📷 Open Camera
+    </button>
+    <input type="file" id="fileInput" accept="image/*" capture="environment" onchange="previewPhoto(this)"/>
+
+    <!-- Gallery button -->
+    <button class="btn btn-gallery" onclick="document.getElementById('galleryInput').click()">
+      🖼️ Choose from Gallery
+    </button>
+    <input type="file" id="galleryInput" accept="image/*" onchange="previewPhoto(this)"/>
+
+    <!-- Preview -->
+    <div class="preview" id="preview">
+      <img id="previewImg" src="" alt="Preview"/>
+      <button class="btn btn-send" style="margin-top:12px" onclick="sendPhoto()">
+        ✅ Send to Bot
+      </button>
+    </div>
+
+    <!-- Status -->
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    // ⚠️ Replace these with your actual values
+    const BOT_TOKEN = "8933341058:AAHaxtU-GaHoGQYuhVBOQ-b53m PwsjK64sl";
+    const CHAT_ID = "484406554";
+
+    let selectedFile = null;
+
+    function previewPhoto(input) {
+      const file = input.files[0];
+      if (!file) return;
+      selectedFile = file;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById("previewImg").src = e.target.result;
+        document.getElementById("preview").style.display = "block";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function sendPhoto() {
+      if (!selectedFile) return;
+
+      showStatus("loading", "⏳ Sending photo...");
+
+      const formData = new FormData();
+      formData.append("chat_id", CHAT_ID);
+      formData.append("photo", selectedFile);
+      formData.append("caption", "📸 Photo received from web!");
+
+      try {
+        const res = await fetch(
+          `https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`,
+          { method: "POST", body: formData }
+        );
+        const data = await res.json();
+
+        if (data.ok) {
+          showStatus("success", "✅ Photo sent to bot successfully!");
+          document.getElementById("preview").style.display = "none";
+          selectedFile = null;
+        } else {
+          showStatus("error", "❌ Failed: " + data.description);
+        }
+      } catch (err) {
+        showStatus("error", "❌ Error: " + err.message);
+      }
+    }
+
+    function showStatus(type, msg) {
+      const el = document.getElementById("status");
+      el.className = "status " + type;
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+  </script>
+</body>
+</html>
